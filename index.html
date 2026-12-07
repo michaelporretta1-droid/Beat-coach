@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Beat Coach</title>
+<meta name="claude:search" content="Beat Coach is a free beat-making app with a coach built in. You tap squares on a 16-step drum grid to build a beat, follow guided lessons for hip-hop, trap and house, and get plain-English tips on why the beat works. It looks like a hardware drum machine and exports MP3s for social reels.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Manrope:wght@400;600;700&display=swap">
+<style>
+/* VOICE: friendly studio teacher, encouraging, no jargon without a reason
+   IDEA: a hardware groovebox with a teacher's notebook clipped beside it
+   PICTURE: the lit 16-step pad grid itself, colour-coded per instrument
+   COLOUR and TYPE: dark rubber panel, one colour per drum, coral accent; Archivo + Manrope
+   LAYOUT: transport on top, grid left, coach notebook right; stacks on iPad portrait and phone */
+:root{color-scheme:light dark;--bg:light-dark(#e7eaf0,#0d1016);--ink:light-dark(#141821,#e9ecf3);--mute:light-dark(#5b6272,#9aa3b5);
+--card:light-dark(#ffffff,#161b25);--line:light-dark(#d5d9e2,#262d3b);--panel:#191d27;--panel2:#222836;--acc:#ff5d3b;--good:#1fb57a;--warn:#e8a317}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+h1,h2,h3{font-family:Archivo,system-ui,sans-serif;line-height:1.1;margin:0}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:10px;min-height:44px;padding:0 14px;background:var(--card);border:1px solid var(--line);font-weight:600}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+button.ghostb{background:transparent}
+select,input[type=text]{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:0 10px;font-size:16px}
+.wrap{max-width:1360px;margin:0 auto;padding:16px max(3vw,12px) 40px}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:12px 18px;margin-bottom:14px}
+header h1{font-size:clamp(28px,4vw,40px);font-weight:800;letter-spacing:-.02em}
+header h1 span{color:var(--acc)}
+.lvl{display:flex;align-items:center;gap:10px;color:var(--mute);font-size:14px}
+.lvlbar{width:120px;height:8px;border-radius:9px;background:var(--line);overflow:hidden}.lvlbar i{display:block;height:100%;background:var(--acc)}
+.sp{flex:1}
+.main{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);gap:16px;align-items:start}
+@media(max-width:1020px){.main{grid-template-columns:minmax(0,1fr)}}
+.box{background:var(--panel);color:#e9ecf3;border-radius:18px;padding:14px;box-shadow:0 18px 40px -24px #000a,inset 0 1px 0 #ffffff14}
+.transport{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin-bottom:12px}
+.transport button,.transport select{background:var(--panel2);border-color:#333b4d;color:#e9ecf3}
+#play{width:64px;height:64px;border-radius:50%;background:var(--acc);border:0;display:grid;place-items:center;padding:0}
+#play svg{width:26px;height:26px;fill:#fff}
+.knob{display:flex;flex-direction:column;gap:2px;font-size:13px;color:#aab3c5}
+.knob b{font-family:Archivo,system-ui,sans-serif;font-size:22px;color:#fff;font-weight:700}
+.knob input[type=range]{width:130px;accent-color:var(--acc)}
+.bpmrow{display:flex;align-items:center;gap:6px}.bpmrow button{min-height:36px;width:36px;padding:0}
+.gridwrap{overflow-x:auto;padding-bottom:4px}
+.grid{min-width:640px;display:grid;grid-template-columns:118px repeat(16,minmax(0,1fr));gap:5px;align-items:center}
+.num{font-size:12px;text-align:center;color:#6f788c}.num.beat{color:#fff;font-weight:700}
+.lab{display:flex;gap:4px;align-items:center}
+.lab button{min-height:38px;flex:1;text-align:left;padding:0 8px;font-size:14px;background:var(--panel2);border:0;color:#e9ecf3;border-left:4px solid var(--c)}
+.lab .m{flex:0 0 30px;padding:0;text-align:center;font-size:12px;border-left:0;color:#8992a6}
+.lab .m.on{background:#5a2330;color:#ff9aa8}
+.cell{aspect-ratio:1;min-height:0;padding:0;border:0;border-radius:7px;background:#2b3142;position:relative;transition:transform .06s}
+.cell.q{background:#343b4f}
+.cell.on{background:var(--c);box-shadow:0 0 14px -2px var(--c)}
+.cell.ghost:not(.on){outline:2px dashed var(--c);outline-offset:-3px;animation:pulse 1.1s infinite}
+.cell.now{transform:scale(.9);filter:brightness(1.35)}
+.cell.nowcol:not(.on){background:#3f4760}
+.row.muted .cell.on{opacity:.35}
+@keyframes pulse{50%{outline-color:transparent}}
+@media (prefers-reduced-motion:reduce){.cell.ghost:not(.on){animation:none}.cell{transition:none}}
+.under{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px}
+.under button{background:var(--panel2);border-color:#333b4d;color:#e9ecf3}
+.meter{display:flex;align-items:center;gap:10px;margin-left:auto;font-size:14px;color:#aab3c5}
+.meter .bar{width:140px;height:10px;border-radius:9px;background:#2b3142;overflow:hidden}.meter .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--warn),var(--good));transition:width .3s}
+.meter b{font-family:Archivo,system-ui,sans-serif;color:#fff;font-size:20px}
+.side{background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden}
+.tabs{display:flex;border-bottom:1px solid var(--line);overflow-x:auto}
+.tabs button{border:0;border-radius:0;background:transparent;flex:1;border-bottom:3px solid transparent;color:var(--mute);white-space:nowrap}
+.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--acc)}
+.pane{padding:16px;display:none}.pane.show{display:block}
+.pane h2{font-size:22px;margin-bottom:6px}
+.pane h3{font-size:17px;margin:14px 0 4px}
+.small{font-size:14px;color:var(--mute)}
+.lesson{display:flex;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.lesson:first-of-type{border-top:0}
+.lesson .n{flex:0 0 34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--line);font-weight:700;font-family:Archivo}
+.lesson.done .n{background:var(--good);color:#fff}
+.lesson div{flex:1}.lesson p{margin:0}
+.task{border-radius:14px;background:light-dark(#fff4ef,#2a1a16);border:1px solid light-dark(#ffd2c4,#5a2c21);padding:14px;margin:12px 0}
+.task .t{font-size:18px;font-weight:700;margin:0 0 6px}
+.why{font-size:15px;margin:0;color:var(--ink)}
+.why::before{content:"Why: ";font-weight:700;color:var(--acc)}
+.doneList{list-style:none;padding:0;margin:8px 0}.doneList li{padding:6px 0 6px 26px;position:relative;font-size:15px}
+.doneList li::before{content:"";position:absolute;left:4px;top:12px;width:12px;height:7px;border-left:3px solid var(--good);border-bottom:3px solid var(--good);transform:rotate(-45deg)}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.tip{border-left:4px solid var(--mute);padding:8px 0 8px 12px;margin:10px 0}
+.tip.good{border-color:var(--good)}.tip.tip_{border-color:var(--acc)}.tip.warn{border-color:var(--warn)}
+.tip b{display:block}.tip p{margin:2px 0 6px;font-size:15px}
+.tip button{min-height:36px;font-size:14px}
+.style{font-size:15px;padding:10px 12px;border-radius:12px;background:light-dark(#f0f2f6,#1d2330);margin:4px 0 10px}
+dl{margin:0}dt{font-weight:700;margin-top:10px}dd{margin:2px 0 0;font-size:15px;color:var(--mute)}
+textarea{width:100%;min-height:80px;border-radius:12px;border:1px solid var(--line);background:var(--card);padding:10px;font:16px/1.4 Manrope,sans-serif;color:var(--ink)}
+.answer{white-space:pre-wrap;font-size:15px;margin-top:12px;padding:12px;border-radius:12px;background:light-dark(#f0f2f6,#1d2330)}
+.answer:empty{display:none}
+.beats{list-style:none;padding:0;margin:6px 0}.beats li{display:flex;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}
+.beats li span{flex:1}.beats button{min-height:36px;font-size:14px}
+.row2{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(120px);background:#141821;color:#fff;padding:12px 18px;border-radius:12px;font-weight:600;transition:transform .25s;z-index:9;max-width:90vw;box-shadow:0 10px 30px #0006}
+#toast.show{transform:translateX(-50%)}
+.hide{display:none!important}
+.foot{margin-top:18px;font-size:13px;color:var(--mute)}
+@media(max-width:600px){.knob input[type=range]{width:100px}.meter{margin-left:0;width:100%}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>Beat<span>Coach</span></h1>
+  <div class="lvl"><span id="lvlTxt">Level 1</span><div class="lvlbar"><i id="lvlBar" style="width:0"></i></div></div>
+  <div class="sp"></div>
+  <button id="install" class="hide">Install as Mac app</button>
+</header>
+
+<div class="main">
+<section>
+  <div class="box">
+    <div class="transport">
+      <button id="play" aria-label="Play"><svg viewBox="0 0 24 24" id="playIcon"><path d="M7 4l13 8-13 8z"/></svg></button>
+      <div class="knob"><span>Tempo (BPM)</span>
+        <div class="bpmrow"><button id="bpmDown" aria-label="Slower">−</button><b id="bpmVal">100</b><button id="bpmUp" aria-label="Faster">+</button></div>
+        <input type="range" id="bpm" min="60" max="180" value="100" aria-label="Tempo">
+      </div>
+      <div class="knob"><span>Swing</span><b id="swVal">0%</b><input type="range" id="swing" min="0" max="50" value="0" aria-label="Swing"></div>
+      <div class="knob"><span>Bass key</span><select id="key" aria-label="Bass key"></select></div>
+      <div class="knob"><span>Style starter</span><select id="starter" aria-label="Style starter"><option value="">Choose a style…</option></select></div>
+    </div>
+    <div class="gridwrap"><div class="grid" id="grid"></div></div>
+    <div class="under">
+      <button id="undo">Undo</button>
+      <button id="clear">Clear</button>
+      <button id="idea">Give me an idea</button>
+      <div class="meter"><span>Beat score</span><div class="bar"><i id="scoreBar" style="width:0"></i></div><b id="scoreVal">0</b></div>
+    </div>
+  </div>
+  <p class="foot">Tap a square to add a hit. Tap an instrument name to hear it. Space bar plays and stops. On iPhone or iPad, turn the silent switch off to hear sound. Every sound here is made by the app's own code, so the beats you make are yours.</p>
+</section>
+
+<aside class="side">
+  <div class="tabs" role="tablist">
+    <button role="tab" data-p="learn" aria-selected="true">Learn</button>
+    <button role="tab" data-p="coach" aria-selected="false">Coach</button>
+    <button role="tab" data-p="ask" aria-selected="false" id="askTab" class="hide">Ask</button>
+    <button role="tab" data-p="beats" aria-selected="false">My beats</button>
+    <button role="tab" data-p="words" aria-selected="false">Words</button>
+  </div>
+  <div class="pane show" id="p-learn"></div>
+  <div class="pane" id="p-coach"></div>
+  <div class="pane" id="p-ask">
+    <h2>Ask the coach</h2>
+    <p class="small">Ask anything about your beat or about music. The coach can see your current pattern.</p>
+    <textarea id="q" placeholder="e.g. Why does my beat feel stiff? How do I make it darker?"></textarea>
+    <div class="btns"><button class="pri" id="askBtn">Ask</button></div>
+    <div class="answer" id="ans"></div>
+  </div>
+  <div class="pane" id="p-beats">
+    <h2>My beats</h2>
+    <div class="row2"><input type="text" id="beatName" placeholder="Name this beat" aria-label="Beat name"><button class="pri" id="save">Save</button></div>
+    <ul class="beats" id="beatList"></ul>
+    <h3>Export for a reel</h3>
+    <p class="small">Makes an audio file of your loop at the length you pick, ready to drop into a video.</p>
+    <div class="row2"><select id="expLen" aria-label="Export length"><option value="0">One loop</option><option value="15" selected>15 seconds</option><option value="30">30 seconds</option><option value="60">60 seconds</option></select><button class="pri" id="export">Export</button></div>
+    <h3>Move a beat between devices</h3>
+    <p class="small">Copy the beat code on one device, then paste it on another.</p>
+    <div class="row2"><button id="copyCode">Copy beat code</button></div>
+    <div class="row2" style="margin-top:8px"><input type="text" id="codeIn" placeholder="Paste a beat code" aria-label="Beat code"><button id="loadCode">Load</button></div>
+  </div>
+  <div class="pane" id="p-words"><h2>Music words</h2><dl id="gloss"></dl></div>
+</aside>
+</div>
+</div>
+<div id="toast" role="status"></div>
+
+<script>
+{
+const ROWS=[
+ {id:'kick',name:'Kick',c:'#ff5d3b'},{id:'snare',name:'Snare',c:'#ffab1f'},{id:'clap',name:'Clap',c:'#ffe14d'},
+ {id:'chh',name:'Closed hat',c:'#35c6ff'},{id:'ohh',name:'Open hat',c:'#6f8dff'},{id:'tom',name:'Tom',c:'#b77bff'},
+ {id:'rim',name:'Rim',c:'#ff73b3'},{id:'bass',name:'808 bass',c:'#2ee6a6'}];
+const KEYS=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+const $=id=>document.getElementById(id);
+const blank=()=>{const g={};ROWS.forEach(r=>g[r.id]=Array(16).fill(0));return g};
+const hits=(s,r)=>s.grid[r].reduce((a,v,i)=>v?a.concat(i):a,[]);
+const set=(s,r,arr,v=1)=>arr.forEach(i=>s.grid[r][i]=v);
+const all=(s,r,arr)=>arr.every(i=>s.grid[r][i]);
+const evens=[0,2,4,6,8,10,12,14],offb=[2,6,10,14],four=[0,4,8,12];
+const store={get(k,d){try{const v=localStorage.getItem('bc.'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('bc.'+k,JSON.stringify(v))}catch(e){}}};
+
+let S=store.get('state',null);
+if(!S||!S.grid)S={bpm:100,swing:0,key:'C',grid:blank(),mute:{}};
+ROWS.forEach(r=>{if(!S.grid[r.id])S.grid[r.id]=Array(16).fill(0)});
+S.mute=S.mute||{};
+let prog=store.get('progress',{done:[]});
+let beats=store.get('beats',[]);
+const undoStack=[];
+const env={playing:false,played:false,saved:false,exported:false};
+let lesson=null,taskIdx=0;
+
+function snap(){undoStack.push(JSON.stringify(S));if(undoStack.length>80)undoStack.shift()}
+function toast(t){const e=$('toast');e.textContent=t;e.classList.add('show');clearTimeout(toast.h);toast.h=setTimeout(()=>e.classList.remove('show'),2600)}
+
+/* ---------- sound engine (all synthesised, no samples) ---------- */
+let ctx=null,out=null;
+function makeOut(c){const g=c.createGain();g.gain.value=.8;const k=c.createDynamicsCompressor();k.threshold.value=-12;k.ratio.value=4;g.connect(k);k.connect(c.destination);c._ch={};
+  const n=c.createBuffer(1,c.sampleRate*1,c.sampleRate),d=n.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;c._noise=n;return g}
+function audio(){if(!ctx){const AC=window.AudioContext||window.webkitAudioContext;ctx=new AC();out=makeOut(ctx)}if(ctx.state!=='running')ctx.resume();return ctx}
+const midiF=m=>440*Math.pow(2,(m-69)/12);
+function env_(c,g,t,peak,dec){g.gain.setValueAtTime(peak,t);g.gain.exponentialRampToValueAtTime(.001,t+dec)}
+function noise(c,t,dur){const s=c.createBufferSource();s.buffer=c._noise;s.start(t);s.stop(t+dur);return s}
+function choke(c,name,g,t){const p=c._ch[name];if(p&&p.end>t){const a=p.g.gain;if(a.cancelAndHoldAtTime)a.cancelAndHoldAtTime(t);else a.cancelScheduledValues(t);a.setTargetAtTime(0,t,.008)}}
+const V={
+ kick(c,o,t){const s=c.createOscillator(),g=c.createGain();s.frequency.setValueAtTime(160,t);s.frequency.exponentialRampToValueAtTime(45,t+.12);env_(c,g,t,1,.5);s.connect(g).connect(o);s.start(t);s.stop(t+.55)},
+ snare(c,o,t){const n=noise(c,t,.25),f=c.createBiquadFilter(),g=c.createGain();f.type='highpass';f.frequency.value=1200;env_(c,g,t,.7,.2);n.connect(f).connect(g).connect(o);
+   const s=c.createOscillator(),g2=c.createGain();s.type='triangle';s.frequency.setValueAtTime(190,t);env_(c,g2,t,.5,.1);s.connect(g2).connect(o);s.start(t);s.stop(t+.12)},
+ clap(c,o,t){const n=noise(c,t,.3),f=c.createBiquadFilter(),g=c.createGain();f.type='bandpass';f.frequency.value=1100;f.Q.value=.8;
+   g.gain.setValueAtTime(.9,t);g.gain.linearRampToValueAtTime(.1,t+.01);g.gain.setValueAtTime(.9,t+.012);g.gain.linearRampToValueAtTime(.1,t+.022);g.gain.setValueAtTime(.9,t+.024);g.gain.exponentialRampToValueAtTime(.001,t+.22);n.connect(f).connect(g).connect(o)},
+ chh(c,o,t){choke(c,'ohh',null,t);const n=noise(c,t,.08),f=c.createBiquadFilter(),g=c.createGain();f.type='highpass';f.frequency.value=7000;env_(c,g,t,.35,.05);n.connect(f).connect(g).connect(o)},
+ ohh(c,o,t){choke(c,'ohh',null,t);const n=noise(c,t,.45),f=c.createBiquadFilter(),g=c.createGain();f.type='highpass';f.frequency.value=6000;env_(c,g,t,.3,.4);n.connect(f).connect(g).connect(o);c._ch.ohh={g,end:t+.4}},
+ tom(c,o,t){const s=c.createOscillator(),g=c.createGain();s.frequency.setValueAtTime(220,t);s.frequency.exponentialRampToValueAtTime(110,t+.25);env_(c,g,t,.7,.35);s.connect(g).connect(o);s.start(t);s.stop(t+.4)},
+ rim(c,o,t){const s=c.createOscillator(),f=c.createBiquadFilter(),g=c.createGain();s.type='square';s.frequency.value=1700;f.type='bandpass';f.frequency.value=1700;env_(c,g,t,.35,.035);s.connect(f).connect(g).connect(o);s.start(t);s.stop(t+.05)},
+ bass(c,o,t,st){choke(c,'bass',null,t);const f=midiF(36+KEYS.indexOf(st.key)),g=c.createGain();env_(c,g,t,.9,.7);g.connect(o);
+   [[1,1],[2,.25]].forEach(([m,a])=>{const s=c.createOscillator(),ga=c.createGain();ga.gain.value=a;s.frequency.setValueAtTime(f*m*1.25,t);s.frequency.exponentialRampToValueAtTime(f*m,t+.04);s.connect(ga).connect(g);s.start(t);s.stop(t+.75)});c._ch.bass={g,end:t+.7}}
+};
+function hit(c,o,r,t,st){V[r](c,o,t,st)}
+const stepDur=st=>60/st.bpm/4;
+const swingOff=(i,st)=>i%2?st.swing/100*stepDur(st):0;
+
+let cur=0,nextT=0,timer=null,vq=[],shown=-1;
+function sched(){while(nextT<ctx.currentTime+.12){const t=nextT+swingOff(cur,S);ROWS.forEach(r=>{if(S.grid[r.id][cur]&&!S.mute[r.id])hit(ctx,out,r.id,t,S)});vq.push({i:cur,t});nextT+=stepDur(S);cur=(cur+1)%16}}
+function draw(){if(env.playing){while(vq.length&&vq[0].t<=ctx.currentTime){showCol(vq.shift().i)}requestAnimationFrame(draw)}}
+function showCol(i){if(shown>=0)cols[shown].forEach(e=>e.classList.remove('nowcol','now'));shown=i;cols[i].forEach(e=>{e.classList.add('nowcol');if(e.classList.contains('on'))e.classList.add('now')})}
+function play(){audio();if(env.playing)return stop();env.playing=true;env.played=true;cur=0;vq=[];nextT=ctx.currentTime+.06;sched();timer=setInterval(sched,25);requestAnimationFrame(draw);
+  $('playIcon').innerHTML='<path d="M6 5h4v14H6zM14 5h4v14h-4z"/>';$('play').setAttribute('aria-label','Stop');changed(false)}
+function stop(){env.playing=false;clearInterval(timer);if(shown>=0)cols[shown].forEach(e=>e.classList.remove('nowcol','now'));shown=-1;$('playIcon').innerHTML='<path d="M7 4l13 8-13 8z"/>';$('play').setAttribute('aria-label','Play')}
+
+/* ---------- grid UI ---------- */
+const cols=[...Array(16)].map(()=>[]);const cells={};
+function buildGrid(){const g=$('grid');let h='<div></div>';for(let i=0;i<16;i++)h+=`<div class="num${i%4?'':' beat'}">${i+1}</div>`;
+  ROWS.forEach(r=>{h+=`<div class="lab" style="--c:${r.c}"><button data-prev="${r.id}">${r.name}</button><button class="m" data-mute="${r.id}" aria-label="Mute ${r.name}">M</button></div>`;
+    for(let i=0;i<16;i++)h+=`<button class="cell${Math.floor(i/4)%2?' q':''}" style="--c:${r.c}" data-r="${r.id}" data-i="${i}" aria-label="${r.name} step ${i+1}"></button>`});
+  g.innerHTML=h;g.querySelectorAll('.cell').forEach(e=>{const r=e.dataset.r,i=+e.dataset.i;(cells[r]=cells[r]||[])[i]=e;cols[i].push(e)});
+  g.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+    if(b.dataset.r){audio();snap();const r=b.dataset.r,i=+b.dataset.i;S.grid[r][i]=S.grid[r][i]?0:1;if(S.grid[r][i]&&!env.playing)hit(ctx,out,r,ctx.currentTime+.01,S);changed()}
+    else if(b.dataset.prev){audio();hit(ctx,out,b.dataset.prev,ctx.currentTime+.01,S)}
+    else if(b.dataset.mute){const r=b.dataset.mute;S.mute[r]=!S.mute[r];changed()}})}
+function paintGrid(ghost){ROWS.forEach(r=>{cells[r.id].forEach((e,i)=>{e.classList.toggle('on',!!S.grid[r.id][i]);e.classList.toggle('ghost',!!(ghost&&ghost[r.id]&&ghost[r.id].includes(i)))});
+  document.querySelector(`[data-mute="${r.id}"]`).classList.toggle('on',!!S.mute[r.id])});
+  $('bpm').value=S.bpm;$('bpmVal').textContent=S.bpm;$('swing').value=S.swing;$('swVal').textContent=S.swing+'%';$('key').value=S.key}
+
+/* ---------- coach: rule-based analysis ---------- */
+function analyze(s){const k=hits(s,'kick'),sn=hits(s,'snare'),cl=hits(s,'clap'),ch=hits(s,'chh'),oh=hits(s,'ohh'),bs=hits(s,'bass');
+  const back=[...new Set(sn.concat(cl))];const total=ROWS.reduce((a,r)=>a+hits(s,r.id).length,0);const tips=[];let sc=0;
+  const backbeat=back.includes(4)&&back.includes(12),half=back.includes(8)&&!back.includes(4)&&!back.includes(12);
+  const clash=k.filter(i=>sn.includes(i)&&i!==0);const hatClash=ch.filter(i=>oh.includes(i));
+  if(!total){return{score:0,style:'Nothing yet. Every beat starts with one kick.',tips:[{type:'tip_',t:'Start with a kick on step 1',w:'Step 1 is where the loop begins. A kick there tells the listener where "one" is.',fix:s=>set(s,'kick',[0])}]}}
+  if(k.includes(0)&&k.length>=2){sc+=25;tips.push({type:'good',t:'Strong pulse',w:`You have ${k.length} kicks including step 1, so the beat has a clear starting point and heartbeat.`})}
+  else if(!k.includes(0))tips.push({type:'tip_',t:'Put a kick on step 1',w:'The first step anchors the whole loop. Without it the beat can feel like it is floating.',fix:s=>set(s,'kick',[0])});
+  else tips.push({type:'tip_',t:'Add another kick',w:'One kick per bar is thin. Try step 9 (beat 3) for a steady pulse, or step 11 for some bounce.',fix:s=>set(s,'kick',[8])});
+  if(backbeat||(half&&s.bpm>=115)){sc+=25;tips.push({type:'good',t:half?'Half-time feel':'Solid backbeat',w:half?'Your snare or clap lands on beat 3 only. At this speed that makes the beat feel slow and heavy, like trap.':'Snare or clap on beats 2 and 4 (steps 5 and 13) is the backbeat: where people clap along.'})}
+  else if(!back.length)tips.push({type:'tip_',t:'Add a backbeat',w:'Put a snare or clap on steps 5 and 13. That push and pull between kick and snare is what makes a beat feel like a beat.',fix:s=>set(s,'snare',[4,12])});
+  else tips.push({type:'tip_',t:'Line up the snare',w:'Your snare or clap is off the usual spots. Steps 5 and 13 give a classic backbeat, or step 9 alone for a half-time feel at 120+ BPM.',fix:s=>set(s,'clap',[4,12])});
+  if(ch.length+oh.length>=4){sc+=20;tips.push({type:'good',t:'Hats keep time',w:'Your hi-hats fill the gaps between kick and snare, like a clock ticking.'})}
+  else tips.push({type:'tip_',t:'Add hi-hats',w:'Closed hats on every other step (1, 3, 5…) are 8th notes. They glue the beat together and keep the listener locked in.',fix:s=>set(s,'chh',evens)});
+  if(bs.length){const lock=bs.filter(i=>k.includes(i)||offb.includes(i)).length;if(lock>=Math.ceil(bs.length/2)){sc+=15;tips.push({type:'good',t:'Bass is locked in',w:'Your bass hits with the kick or on the offbeats, so the low end feels like one tight unit.'})}
+    else{sc+=7;tips.push({type:'tip_',t:'Lock the bass to the kick',w:'Most of your bass notes land away from the kick. Moving them onto kick steps makes the low end hit harder.',fix:s=>{s.grid.bass=Array(16).fill(0);set(s,'bass',hits(s,'kick'))}})}}
+  else tips.push({type:'tip_',t:'Add some 808 bass',w:'Bass gives the beat weight you feel in your chest. Start by copying your kick steps.',fix:s=>set(s,'bass',hits(s,'kick'))});
+  let space=15;
+  if(clash.length){space-=6;tips.push({type:'warn',t:'Kick and snare are clashing',w:`On step ${clash.map(i=>i+1).join(', ')} they hit together and fight for space. Give each its own moment.`,fix:s=>clash.forEach(i=>s.grid.kick[i]=0)})}
+  if(hatClash.length){space-=4;tips.push({type:'warn',t:'Open and closed hat overlap',w:'A closed hat cuts an open hat short, just like on a real drum kit, so you lose the ring. Pick one per step.',fix:s=>hatClash.forEach(i=>s.grid.chh[i]=0)})}
+  if(total>44){space-=8;tips.push({type:'warn',t:'It is getting busy',w:'Space is part of the groove. Try muting a row and see if you miss it. If not, leave it out.'})}
+  sc+=Math.max(0,space);
+  if(s.swing===0&&s.bpm<100&&k.length)tips.push({type:'tip_',t:'Try some swing',w:'Below 100 BPM, 15–25% swing makes hats and kicks sit a little late, which feels laid-back and human.',fix:s=>{s.swing=20}});
+  if(backbeat&&sn.length<3&&total>8)tips.push({type:'tip_',t:'Add a ghost note',w:'A quiet rim on step 16 leads the ear back to step 1. Tiny details like this make loops feel alive.',fix:s=>set(s,'rim',[15])});
+  if(k.length&&!k.some(i=>i%4))tips.push({type:'tip_',t:'Try some syncopation',w:'All your kicks are on the main beats. One kick between beats (try step 11) adds bounce.',fix:s=>set(s,'kick',[10])});
+  return{score:Math.min(100,sc),style:guess(s,k,back,ch,oh),tips}}
+function guess(s,k,back,ch,oh){const fof=four.every(i=>k.includes(i));
+  if(fof&&s.bpm>=115&&s.bpm<=135)return`House or dance feel: kick on every beat at ${s.bpm} BPM.`;
+  if(back.includes(8)&&!back.includes(4)&&s.bpm>=125)return`Trap feel: half-time clap at ${s.bpm} BPM.`;
+  if(s.bpm>=160)return`Drum & bass speed (${s.bpm} BPM). Try the kick on 1 and 11 with snare on 5 and 13.`;
+  if(s.bpm<=98)return`Hip-hop or lo-fi tempo (${s.bpm} BPM).${s.swing>=12?' Nice swing.':''}`;
+  return`Pop or funk territory at ${s.bpm} BPM.`}
+
+/* ---------- lessons ---------- */
+const keep=s=>{};
+const LESSONS=[
+ {title:'The heartbeat',skill:'Pulse and the bar',setup:s=>{s.grid=blank();s.bpm=100;s.swing=0},
+  intro:'A bar of music here has 16 steps. Every 4 steps is one beat. You are going to build the pulse that everything else sits on.',
+  tasks:[{t:'Tap the glowing square to put a Kick on step 1.',g:{kick:[0]},c:s=>s.grid.kick[0],w:'Step 1 is the start of the loop. A kick here tells the listener "the bar starts now".'},
+   {t:'Now add kicks on steps 5, 9 and 13.',g:{kick:four},c:s=>all(s,'kick',four),w:'Steps 1, 5, 9 and 13 are the 4 beats of the bar. It is the pulse you would tap your foot to.'},
+   {t:'Press Play (or the space bar) and nod along.',c:(s,e)=>e.played,w:'Hearing it loop is how producers judge a beat. Your ears are the final test, not the grid.'}],
+  end:'You built a pulse. Almost every beat in pop, hip-hop and dance music starts exactly here.'},
+ {title:'The backbeat',skill:'Kick and snare',setup:s=>{s.grid=blank();s.bpm=100;s.swing=0;set(s,'kick',four)},
+  intro:'Kick alone is a heartbeat. Add a snare and it becomes a beat.',
+  tasks:[{t:'Add a Snare on steps 5 and 13.',g:{snare:[4,12]},c:s=>all(s,'snare',[4,12]),w:'Beats 2 and 4 are the "backbeat". It is where a crowd claps along, and it gives the beat its push and pull.'},
+   {t:'Add a Clap on the same two steps to make the snare fatter.',g:{clap:[4,12]},c:s=>all(s,'clap',[4,12]),w:'Stacking two sounds on one hit makes it bigger. Producers layer sounds like this all the time.'},
+   {t:'Take the kicks off steps 5 and 13 so they stop bumping into the snare.',c:s=>!s.grid.kick[4]&&!s.grid.kick[12]&&s.grid.kick[0],show:s=>{s.grid.kick[4]=0;s.grid.kick[12]=0;s.grid.kick[0]=1},w:'Two hits on the same step fight for space. Letting kick and snare take turns sounds cleaner and grooves more.'}],
+  end:'Kick on 1 and 3, snare on 2 and 4. That is the most-used drum pattern in the world.'},
+ {title:'Keep time with hi-hats',skill:'Hats and syncopation',setup:s=>{s.grid=blank();s.bpm=100;s.swing=0;set(s,'kick',[0,8]);set(s,'snare',[4,12])},
+  intro:'Hi-hats are the ticking clock of a beat. They fill the space between the big hits.',
+  tasks:[{t:'Add a Closed hat on every other step: 1, 3, 5, 7, 9, 11, 13 and 15.',g:{chh:evens},c:s=>all(s,'chh',evens),w:'These are 8th notes, two per beat. They keep everyone in time and make the beat feel continuous.'},
+   {t:'Swap the closed hat on step 15 for an Open hat.',g:{ohh:[14]},c:s=>s.grid.ohh[14]&&!s.grid.chh[14],show:s=>{s.grid.ohh[14]=1;s.grid.chh[14]=0},w:'An open hat rings longer. At the end of the bar it creates a lift that pulls you into the next loop.'},
+   {t:'Add a Kick on step 11 for some bounce.',g:{kick:[10]},c:s=>s.grid.kick[10],w:'A hit that lands between the main beats is called syncopation. It is what makes a groove feel funky instead of robotic.'}],
+  end:'You now know the three jobs in a drum beat: pulse, backbeat and timekeeping.'},
+ {title:'Hip-hop and swing',skill:'Tempo and swing',setup:s=>{s.grid=blank();s.bpm=100;s.swing=0;set(s,'kick',[0,10]);set(s,'snare',[4,12]);set(s,'chh',evens)},
+  intro:'Same drums, different feel. Tempo and swing turn a stiff loop into a head-nodder.',
+  tasks:[{t:'Slow it down: set the tempo between 85 and 95 BPM.',c:s=>s.bpm>=85&&s.bpm<=95,show:s=>{s.bpm=90},w:'Hip-hop usually sits around 85–95 BPM: slow enough to rap over, with room for a laid-back feel.'},
+   {t:'Turn Swing up to between 15% and 30%.',c:s=>s.swing>=15&&s.swing<=30,show:s=>{s.swing=22},w:'Swing plays every second 16th note slightly late. Human drummers do this naturally. It is the difference between stiff and groovy.'},
+   {t:'Add a Kick on step 8, just before beat 3.',g:{kick:[7]},c:s=>s.grid.kick[7],w:'A kick just before a beat pushes into it. Boom-bap drummers love this little double kick.'},
+   {t:'Add a Rim on step 16 as a ghost note.',g:{rim:[15]},c:s=>s.grid.rim[15],w:'Small extra hits are called ghost notes. They add life and lead your ear back to the top of the loop.'}],
+  end:'That is a boom-bap beat. Play with the swing amount and listen to how the mood shifts.'},
+ {title:'Trap: half-time and 808',skill:'Half-time and bass',setup:s=>{s.grid=blank();s.bpm=140;s.swing=0},
+  intro:'Trap runs fast (around 140 BPM) but feels slow. Here is the trick.',
+  tasks:[{t:'Put a Clap on step 9, and nowhere else.',g:{clap:[8]},c:s=>s.grid.clap[8]&&hits(s,'clap').length===1,show:s=>{s.grid.clap=Array(16).fill(0);s.grid.clap[8]=1},w:'Putting the clap on beat 3 instead of 2 and 4 halves the feel. A fast tempo now feels slow and heavy: "half-time".'},
+   {t:'Fill every step with Closed hats.',g:{chh:[...Array(16).keys()]},c:s=>hits(s,'chh').length===16,w:'Fast, constant hats bring back the energy on top of the slow feel. That contrast is trap.'},
+   {t:'Add Kicks on steps 1, 8 and 11.',g:{kick:[0,7,10]},c:s=>all(s,'kick',[0,7,10]),w:'Trap kicks are scattered and syncopated. They dance around the clap instead of marching.'},
+   {t:'Add 808 bass on the same steps as your kicks.',g:{bass:[0,7,10]},c:s=>hits(s,'kick').every(i=>s.grid.bass[i]),show:s=>set(s,'bass',hits(s,'kick')),w:'In trap the 808 and kick hit together, so the low end lands as one huge boom. Try changing the Bass key to hear different moods.'}],
+  end:'That is the skeleton of a trap beat. Try an open hat on step 15 for extra lift.'},
+ {title:'House groove',skill:'Four-on-the-floor',setup:s=>{s.grid=blank();s.bpm=124;s.swing=0},
+  intro:'House is built for dancing. The kick never stops.',
+  tasks:[{t:'Put a Kick on every beat: steps 1, 5, 9 and 13.',g:{kick:four},c:s=>all(s,'kick',four),w:'"Four-on-the-floor" is a kick on every beat. It is the engine of house and most club music.'},
+   {t:'Add a Clap on steps 5 and 13.',g:{clap:[4,12]},c:s=>all(s,'clap',[4,12]),w:'The clap on 2 and 4 sits on top of the kick to give the backbeat without losing the pulse.'},
+   {t:'Add Open hats on the offbeats: steps 3, 7, 11 and 15.',g:{ohh:offb},c:s=>all(s,'ohh',offb),w:'The offbeat is the "and" between beats. An open hat there makes the famous house "boom-tss" bounce.'},
+   {t:'Add 808 bass on the same offbeats.',g:{bass:offb},c:s=>all(s,'bass',offb),w:'An offbeat bass answers the kick: boom, bass, boom, bass. Call and response keeps it moving.'}],
+  end:'You can now make three genres from the same 8 sounds. That is real producer knowledge.'},
+ {title:'Your first original beat',skill:'Finishing a beat',setup:keep,
+  intro:'Time to make one that is yours. Start from a style starter or a blank grid. Use the Coach tab for help.',
+  tasks:[{t:'Get your Beat score to 80 or more.',c:s=>analyze(s).score>=80,w:'The score checks the basics: a pulse, a backbeat, timekeeping, bass and enough space. 80 means a solid beat.'},
+   {t:'Give it a name and save it in My beats.',c:(s,e)=>e.saved,w:'Saving versions is a habit pros have. You can always come back to an idea.'},
+   {t:'Export a 15 or 30-second version for a reel.',c:(s,e)=>e.exported,w:'Short exports at the right length drop straight into a video editor or Instagram.'}],
+  end:'You made, saved and exported your own beat. Next up: melodies and fitting beats to video.'}];
+
+function startLesson(i){stop();snap();lesson=i;taskIdx=0;env.played=false;env.saved=false;env.exported=false;LESSONS[i].setup(S);changed(false);showTab('learn')}
+function curTask(){return lesson==null?null:LESSONS[lesson].tasks[taskIdx]}
+function checkLesson(){if(lesson==null)return;const L=LESSONS[lesson];let moved=false;
+  while(taskIdx<L.tasks.length&&L.tasks[taskIdx].c(S,env)){taskIdx++;moved=true}
+  if(moved){if(taskIdx>=L.tasks.length){if(!prog.done.includes(lesson)){prog.done.push(lesson);store.set('progress',prog)}toast('Lesson complete! '+L.skill+' unlocked.')}else toast('Nice, that is it. Next step.')}}
+function renderLearn(){const p=$('p-learn');
+  if(lesson==null){p.innerHTML='<h2>Lessons</h2><p class="small">Each lesson builds one skill. Do them in order, or jump around.</p>'+
+    LESSONS.map((l,i)=>`<div class="lesson${prog.done.includes(i)?' done':''}"><span class="n">${i+1}</span><div><p><b>${l.title}</b></p><p class="small">${l.skill}${prog.done.includes(i)?' · done':''}</p></div><button data-start="${i}">${prog.done.includes(i)?'Redo':'Start'}</button></div>`).join('');return}
+  const L=LESSONS[lesson],T=curTask();
+  let h=`<p class="small">Lesson ${lesson+1} of ${LESSONS.length}</p><h2>${L.title}</h2><p>${L.intro}</p>`;
+  h+='<ul class="doneList">'+L.tasks.slice(0,taskIdx).map(t=>`<li>${t.t}</li>`).join('')+'</ul>';
+  if(T){h+=`<div class="task"><p class="small">Step ${taskIdx+1} of ${L.tasks.length}</p><p class="t">${T.t}</p><p class="why">${T.w}</p>
+    <div class="btns">${(T.g||T.show)?'<button data-show>Show me</button>':''}</div></div>`}
+  else{h+=`<div class="task"><p class="t">Lesson complete</p><p>${L.end}</p><div class="btns">${lesson+1<LESSONS.length?`<button class="pri" data-start="${lesson+1}">Next lesson</button>`:''}</div></div>`}
+  h+='<button class="ghostb" data-exit>All lessons</button>';p.innerHTML=h}
+$('p-learn').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.start!=null)startLesson(+b.dataset.start);
+  else if(b.hasAttribute('data-exit')){lesson=null;changed(false)}
+  else if(b.hasAttribute('data-show')){const T=curTask();snap();if(T.show)T.show(S);else Object.entries(T.g).forEach(([r,a])=>set(S,r,a));changed()}});
+
+function renderCoach(a){const p=$('p-coach');
+  p.innerHTML=`<h2>Coach</h2><div class="style">${a.style}</div>`+a.tips.map((t,i)=>`<div class="tip ${t.type}"><b>${t.t}</b><p>${t.w}</p>${t.fix?`<button data-fix="${i}">Try it</button>`:''}</div>`).join('')+
+  '<p class="small">Tips update every time you change the beat. "Try it" makes the change for you. Undo takes it back.</p>';p._tips=a.tips}
+$('p-coach').addEventListener('click',e=>{const b=e.target.closest('[data-fix]');if(!b)return;const t=$('p-coach')._tips[+b.dataset.fix];snap();t.fix(S);changed();toast('Done. Press Undo if you prefer it before.')});
+
+function renderLevel(){const n=prog.done.length,lv=1+Math.floor(n/2);$('lvlTxt').textContent=`Level ${lv} · ${n} of ${LESSONS.length} lessons`;$('lvlBar').style.width=(n/LESSONS.length*100)+'%'}
+
+function changed(save=true){checkLesson();const T=curTask();paintGrid(T&&T.g);const a=analyze(S);$('scoreVal').textContent=a.score;$('scoreBar').style.width=a.score+'%';
+  renderCoach(a);renderLearn();renderLevel();if(save)store.set('state',S)}
+
+/* ---------- tabs, transport ---------- */
+function showTab(n){document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.p===n));document.querySelectorAll('.pane').forEach(p=>p.classList.toggle('show',p.id==='p-'+n))}
+document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)showTab(b.dataset.p)});
+$('play').onclick=play;
+const setBpm=v=>{S.bpm=Math.max(60,Math.min(180,v));changed()};
+$('bpm').oninput=e=>setBpm(+e.target.value);$('bpmUp').onclick=()=>setBpm(S.bpm+1);$('bpmDown').onclick=()=>setBpm(S.bpm-1);
+$('swing').oninput=e=>{S.swing=+e.target.value;changed()};
+$('key').innerHTML=KEYS.map(k=>`<option>${k}</option>`).join('');$('key').onchange=e=>{S.key=e.target.value;changed();audio();hit(ctx,out,'bass',ctx.currentTime+.01,S)};
+const STARTERS={
+ 'Boom bap (hip-hop)':{bpm:90,swing:20,g:{kick:[0,7,10],snare:[4,12],chh:evens,rim:[15],bass:[0,7,10]}},
+ 'Lo-fi chill':{bpm:78,swing:28,g:{kick:[0,6,9],snare:[4,12],chh:evens,rim:[7],bass:[0,9]}},
+ 'Trap':{bpm:140,swing:0,g:{kick:[0,7,10],clap:[8],chh:[...Array(16).keys()],ohh:[14],bass:[0,7,10]}},
+ 'House':{bpm:124,swing:0,g:{kick:four,clap:[4,12],ohh:offb,chh:[1,3,5,7,9,11,13,15],bass:offb}},
+ 'Reggaeton':{bpm:95,swing:0,g:{kick:four,snare:[3,6,11,14],chh:evens,bass:[0,8]}},
+ 'Pop':{bpm:110,swing:0,g:{kick:[0,6,8],snare:[4,12],clap:[4,12],chh:evens,tom:[14],bass:[0,6,8]}},
+ 'Drum & bass':{bpm:172,swing:0,g:{kick:[0,10],snare:[4,12],chh:evens,ohh:[14],bass:[0,10]}}};
+$('starter').innerHTML+=Object.keys(STARTERS).map(k=>`<option>${k}</option>`).join('');
+$('starter').onchange=e=>{const st=STARTERS[e.target.value];if(!st)return;snap();S.grid=blank();S.bpm=st.bpm;S.swing=st.swing;Object.entries(st.g).forEach(([r,a])=>set(S,r,a));e.target.value='';changed();toast('Loaded. Open the Coach tab to see why it works.')};
+$('undo').onclick=()=>{const p=undoStack.pop();if(!p)return toast('Nothing to undo');S=JSON.parse(p);changed()};
+$('clear').onclick=()=>{snap();S.grid=blank();changed();toast('Cleared. Undo brings it back.')};
+$('idea').onclick=()=>{const t=analyze(S).tips.filter(t=>t.fix);if(!t.length)return toast('Sounding good. Try muting rows to hear what each one does.');const pick=t[Math.floor(Math.random()*t.length)];snap();pick.fix(S);changed();toast('Idea: '+pick.t+'. Undo if you do not like it.');showTab('coach')};
+document.addEventListener('keydown',e=>{if(e.target.matches('input,textarea,select'))return;if(e.code==='Space'){e.preventDefault();play()}if((e.metaKey||e.ctrlKey)&&e.key==='z'){e.preventDefault();$('undo').click()}});
+
+/* ---------- my beats ---------- */
+function renderBeats(){$('beatList').innerHTML=beats.length?beats.map((b,i)=>`<li><span></span><button data-load="${i}">Load</button><button data-del="${i}">Delete</button></li>`).join(''):'<li class="small">No saved beats yet.</li>';
+  [...$('beatList').querySelectorAll('li span')].forEach((s,i)=>s.textContent=`${beats[i].name} · ${beats[i].s.bpm} BPM`)}
+$('save').onclick=()=>{const n=$('beatName').value.trim()||('Beat '+(beats.length+1));beats.unshift({name:n,s:JSON.parse(JSON.stringify(S))});store.set('beats',beats);$('beatName').value='';env.saved=true;renderBeats();changed(false);toast('Saved "'+n+'"')};
+$('beatList').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.load!=null){snap();S=JSON.parse(JSON.stringify(beats[+b.dataset.load].s));changed();toast('Loaded')}else{beats.splice(+b.dataset.del,1);store.set('beats',beats);renderBeats()}};
+const enc=s=>btoa(unescape(encodeURIComponent(JSON.stringify(s))));
+$('copyCode').onclick=async()=>{try{await navigator.clipboard.writeText('BC1:'+enc(S));toast('Beat code copied')}catch(e){$('codeIn').value='BC1:'+enc(S);$('codeIn').select();toast('Copy the code from the box below')}};
+$('loadCode').onclick=()=>{try{const v=$('codeIn').value.trim().replace(/^BC1:/,'');const s=JSON.parse(decodeURIComponent(escape(atob(v))));if(!s.grid)throw 0;snap();S=Object.assign({bpm:100,swing:0,key:'C',mute:{}},s);ROWS.forEach(r=>{if(!S.grid[r.id])S.grid[r.id]=Array(16).fill(0)});changed();toast('Beat loaded')}catch(e){toast('That code did not work. Check you copied all of it.')}};
+
+/* ---------- export ---------- */
+async function render(sec){const st=JSON.parse(JSON.stringify(S)),bar=stepDur(st)*16;const len=sec?sec:bar;const sr=44100;
+  const OAC=window.OfflineAudioContext||window.webkitOfflineAudioContext;const c=new OAC(1,Math.ceil(sr*(len+(sec?0:.6))),sr);const o=makeOut(c);
+  let t=0,i=0;while(t<len){const tt=t+swingOff(i,st);if(tt<len)ROWS.forEach(r=>{if(st.grid[r.id][i]&&!st.mute[r.id])hit(c,o,r.id,tt,st)});t+=stepDur(st);i=(i+1)%16}
+  if(sec){o.gain.setValueAtTime(.8,len-.4);o.gain.linearRampToValueAtTime(0,len)}
+  return await c.startRendering()}
+function loadLame(){return new Promise((res,rej)=>{if(window.lamejs)return res();const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js';s.onload=res;s.onerror=rej;document.head.appendChild(s)})}
+function toMp3(buf){const d=buf.getChannelData(0),pcm=new Int16Array(d.length);for(let i=0;i<d.length;i++){const x=Math.max(-1,Math.min(1,d[i]));pcm[i]=x<0?x*32768:x*32767}
+  const e=new lamejs.Mp3Encoder(1,buf.sampleRate,192),parts=[];for(let i=0;i<pcm.length;i+=1152){const m=e.encodeBuffer(pcm.subarray(i,i+1152));if(m.length)parts.push(new Uint8Array(m))}const f=e.flush();if(f.length)parts.push(new Uint8Array(f));return new Blob(parts,{type:'audio/mpeg'})}
+function toWav(buf){const d=buf.getChannelData(0),n=d.length,b=new ArrayBuffer(44+n*2),v=new DataView(b),w=(o,s)=>[...s].forEach((ch,i)=>v.setUint8(o+i,ch.charCodeAt(0)));
+  w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,buf.sampleRate,true);v.setUint32(28,buf.sampleRate*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);
+  for(let i=0;i<n;i++){const x=Math.max(-1,Math.min(1,d[i]));v.setInt16(44+i*2,x<0?x*32768:x*32767,true)}return new Blob([b],{type:'audio/wav'})}
+let dl=null;
+$('export').onclick=async()=>{const sec=+$('expLen').value;const btn=$('export');btn.disabled=true;btn.textContent='Making…';
+  const name=(($('beatName').value.trim())||'beat').replace(/[^\w\- ]+/g,'')+(sec?` ${sec}s`:' loop');
+  try{const buf=await render(sec);
+    if(dl){await loadLame();await dl.save({filename:name+'.mp3',data:toMp3(buf)})}
+    else{const a=document.createElement('a');a.href=URL.createObjectURL(toWav(buf));a.download=name+'.wav';document.body.appendChild(a);a.click();a.remove()}
+    if(sec===15||sec===30){env.exported=true;changed(false)}toast('Exported '+name)}
+  catch(e){toast(e&&e.code==='declined'?'Export cancelled':'Export did not work here. Try again in a moment.')}
+  btn.disabled=false;btn.textContent='Export'};
+
+/* ---------- ask the coach (Claude, optional) ---------- */
+let sample=null;
+function beatText(){return`Tempo ${S.bpm} BPM, swing ${S.swing}%, bass key ${S.key}. Grid (16 steps, x = hit, beats start on steps 1,5,9,13):\n`+ROWS.map(r=>r.name.padEnd(11)+S.grid[r.id].map((v,i)=>(i%4?'':'|')+(v?'x':'.')).join('')+(S.mute[r.id]?' (muted)':'')).join('\n')}
+$('askBtn').onclick=async()=>{const q=$('q').value.trim();if(!q||!sample)return;const a=$('ans');a.textContent='Thinking…';$('askBtn').disabled=true;
+  const lessonNote=lesson!=null?`They are on the lesson "${LESSONS[lesson].title}".`:'';
+  try{const r=await sample(`You are a warm, encouraging music production coach inside a beginner drum-machine app called Beat Coach. The user is a complete beginner who wants to make beats for social media reels. ${lessonNote}
+Answer in under 130 words, in plain British English. Explain any music word you use. When suggesting changes, name the instrument row (Kick, Snare, Clap, Closed hat, Open hat, Tom, Rim, 808 bass) and step numbers 1-16, and always say WHY it works. No markdown headings.
+Their current beat:
+${beatText()}
+
+Their question: ${q}`,{modelTier:'quick',cache:false,onText:({text})=>{a.textContent=text}});a.textContent=r.text}
+  catch(e){a.textContent=e&&e.code==='rate_limited'?'The coach is busy. Try again in a minute.':'The coach could not answer just now.'}
+  $('askBtn').disabled=false};
+
+/* ---------- glossary ---------- */
+const WORDS=[['BPM','Beats per minute: how fast the music is. 90 is relaxed hip-hop, 124 is house, 140 is trap.'],['Bar','One full loop of the grid here: 4 beats, or 16 steps.'],['Beat','The pulse you tap your foot to. Steps 1, 5, 9 and 13 start each beat.'],['Step','One sixteenth of a bar. Each square is a step.'],['Kick','The low "boom" drum. It carries the pulse.'],['Snare','The sharp "crack" drum, usually on beats 2 and 4.'],['Clap','A hand clap sound, often layered with or used instead of the snare.'],['Hi-hat','Two cymbals. Closed is a short "tick", open rings out "tss".'],['Backbeat','Hits on beats 2 and 4. Where a crowd naturally claps.'],['Offbeat','The "and" halfway between beats (steps 3, 7, 11, 15).'],['Syncopation','Putting hits between the main beats to make the rhythm bounce.'],['Swing','Delaying every second step a little, for a looser, human groove.'],['Four-on-the-floor','A kick on every beat. The base of house and dance music.'],['Half-time','Snare on beat 3 only, so a fast tempo feels half as fast.'],['808','A deep, booming bass drum sound named after a classic drum machine. Used as bass in trap and hip-hop.'],['Ghost note','A quiet extra hit that adds texture without taking over.'],['Loop','A short section that repeats. Most beats are built from loops.'],['Key','The home note of the music. Changing the bass key changes the mood.']];
+$('gloss').innerHTML=WORDS.map(([w,d])=>`<dt>${w}</dt><dd>${d}</dd>`).join('');
+
+/* ---------- start ---------- */
+buildGrid();renderBeats();changed(false);
+if(window.claude&&claude.use){
+  claude.use('downloads').then(x=>{dl=x}).catch(()=>{});
+  claude.use('sample').then(x=>{if(x){sample=x;$('askTab').classList.remove('hide')}}).catch(()=>{});
+  claude.use('desktop').then(async d=>{try{if(d&&d.install){const st=await d.install.state();if(st==='available'){const b=$('install');b.classList.remove('hide');b.onclick=()=>d.install.request()}}}catch(e){}}).catch(()=>{});
+}
+}
+</script>
+</body>
+</html>
