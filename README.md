@@ -1,6 +1,13 @@
 # Beat Coach
 
-A free, AI-assisted beat-making coach. Build drum beats on a 16-step grid, follow guided lessons, and get plain-English tips on why your beat works.
+A free, AI-assisted music studio. In **Studio**, Claude composes original tracks for social reels from a short brief, and you act as the producer: listen, give notes ("darker", "bigger drop"), and compare versions until it sounds right. In **Beat lab**, guided lessons teach you to build drum beats on a 16-step grid.
+
+## Studio
+
+- Claude writes a song as data (sections, chords, bassline, melody, drum patterns, sounds, mix). The app plays it with its own synthesised instruments, so the music is yours.
+- Arrangement timeline with per-part mute and volume, every version kept, "How this track works" notes after every change.
+- Export MP3 at full length or 15, 30 or 60 seconds, optionally nudging the tempo to end exactly on time.
+- A built-in rule-based composer is used when Claude isn't available.
 
 - **Runs on:** Mac, iPad and iPhone, in any modern browser (Safari, Chrome). One file: `index.html`.
 - **Sounds:** every sound is synthesised by the app's own code with the Web Audio API. No samples, so everything you make is yours to use commercially.
